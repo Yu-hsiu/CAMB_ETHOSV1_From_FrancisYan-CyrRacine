@@ -1,6 +1,4 @@
-# README #
-
-ETHOS-CAMB
+# ETHOS-CAMB #
 
 Code to compute the cosmological perturbation in the presence of dark
 matter interacting with some sort of dark radiation.
@@ -13,4 +11,4 @@ See params.ini file for details of the ETHOS parameters that can be
 passed to the code.
 
 If you use this code, please cite the original CAMB reference, as well
-as arXiv:1512.05344.
+as http://arxiv.org/abs/1512.05344 .
