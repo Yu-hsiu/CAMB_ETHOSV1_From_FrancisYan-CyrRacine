@@ -3,7 +3,7 @@
     !     Code for Anisotropies in the Microwave Background
     !     by Antony lewis (http://cosmologist.info) and Anthony Challinor
     !     See readme.html for documentation.
-    !     Modified for Interacting Dark Matter, Francis-Yan Cyr-Racine, 2014
+    !     Modified for Interacting Dark Matter within the ETHOS framework by Francis-Yan Cyr-Racine, 2016
 
     !     Note that though the code is internally parallelised, it is not thread-safe
     !     so you cannot generate more than one model at the same time in different threads.

@@ -48,9 +48,9 @@ F90CRLINK += -L$(HYREC_PATH) -lhyrec
 endif
 
 
-default: camb
+default: ethos_camb
 
-all: camb $(CAMBLIB)
+all: ethos_camb $(CAMBLIB)
 
 
 subroutines.o: constants.o utils.o
@@ -66,7 +66,7 @@ $(BISPECTRUM).o: lensing.o modules.o
 cmbmain.o: lensing.o $(NONLINEAR).o $(EQUATIONS).o $(BISPECTRUM).o
 camb.o: cmbmain.o
 Matrix_utils.o: utils.o
-camb: $(CAMBOBJ) $(DRIVER)
+ethos_camb: $(CAMBOBJ) $(DRIVER)
 	$(F90C) $(F90FLAGS) $(CAMBOBJ) $(DRIVER) $(F90CRLINK) -o $@
 
 $(CAMBLIB): $(CAMBOBJ)

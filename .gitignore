@@ -14,7 +14,7 @@ Release/
 *.asv
 *.u2d
 *.user
-camb
+ethos_camb
 spectra/
 python/
 .DS_Store
