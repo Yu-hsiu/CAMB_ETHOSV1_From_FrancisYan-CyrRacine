@@ -12,3 +12,12 @@ passed to the code.
 
 If you use this code, please cite the original CAMB [references](http://camb.info/readme.html#refs), as well
 as the first ETHOS [paper](http://arxiv.org/abs/1512.05344).
+
+# Known Issues #
+
+1. The dark radiation self-interaction is not yet fully implemented.
+2. The code might not work in the presence of standard massive neutrinos.
+
+
+
+ 
