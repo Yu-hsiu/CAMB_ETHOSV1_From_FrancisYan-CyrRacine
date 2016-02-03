@@ -125,16 +125,12 @@
     P%Num_Nu_massless  = Ini_Read_Double('massless_neutrinos')
 
     !FYCR-DM-DR
+    !Read off the dark radiation physical energy density today
+    P%omDRh2 = Ini_Read_Double('omDRh2',1.0d-6)
+    
     !Read off the dark radiation temperature
     P%xi_dark = Ini_Read_Double('dark_to_visible_temp_ratio',0.5_dl)
     P%t_dark   = P%tcmb*P%xi_dark
-    P%DR_degeneracy = Ini_Read_Double('DR_degeneracy',2.0_dl)
-    P%Fermionic_DR = Ini_Read_Logical('Fermionic_DR',.true.)
-    if(P%Fermionic_DR) then
-       P%DR_stat_fact = 0.875_dl !7/8
-    else
-       P%DR_stat_fact = 1.0_dl
-    end if
     
     !Read off the dark matter mass
     P%m_DM_GeV    = Ini_Read_Double('mass_DM_GeV',10.0_dl)
@@ -155,6 +151,9 @@
     read(numstr,*) P%alpha_DM_DR_l(2:P%DM_DR_highest_l)
     numstr = Ini_Read_String('beta_DR_DR_l')
     read(numstr,*) P%beta_DR_DR_l(2:P%DM_DR_highest_l)
+
+    !Reference redshift for opacity coefficients
+    P%z_D_norm = Ini_Read_Double('z_D',1.0d7)
 
     !Fraction of the total DM that is in SIDM
     P%f_sidm = Ini_Read_Double('f_sidm',0.99999999_dl)

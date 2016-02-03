@@ -423,7 +423,7 @@
     integer ind, nu_i
     real(dl) cs2, opacity, dopacity
     !FYCR-DM-DR
-    real(dl) cs2_dark,opacity_dark,opacity_chi_dark
+    real(dl) cs2_dark,opacity_dark,opacity_chi_dark,opacity_DR_dark
     real(dl) tau_switch_ktau, tau_switch_nu_massless, tau_switch_nu_massive, next_switch
     real(dl) tau_switch_no_nu_multpoles, tau_switch_no_phot_multpoles,tau_switch_nu_nonrel
     real(dl) noSwitch, smallTime
@@ -502,7 +502,7 @@
            
            !Set up variables with their tight coupling values
            y(EV%gdark_ix+2) = EV%pig_dark
-           call thermo_dark(tau,cs2_dark,opacity_dark,opacity_chi_dark)
+           call thermo_dark(tau,cs2_dark,opacity_dark,opacity_chi_dark,opacity_DR_dark)
            y(EV%gdark_ix+3) = 3./7*y(EV%gdark_ix+2)*EV%k_buf/(CP%alpha_DM_DR_l(3)*opacity_dark)                
            
            
@@ -1433,7 +1433,7 @@
     !FYCR-DM-DR
     !Dark perturbation variables
     real(dl) qg_dark, vc_dark, clxg_dark,cs2b_dark,opac_dark,opac_chi_dark,dopac_dark,vcdot_dark
-    real(dl) pigdot_dark, pig_dark,qgdot_dark,clxc_cdm,dopac_chi_dark
+    real(dl) pigdot_dark, pig_dark,qgdot_dark,clxc_cdm,dopac_chi_dark,opac_DR_dark,dopac_DR_dark
 
     real(dl) tau,x,divfac
     real(dl) dgpi_diff, pidot_sum
@@ -1571,7 +1571,7 @@
     if (EV%no_dark_phot_multpoles) then
        z=(0.5_dl*dgrho/k + etak)/adotoa 
        dz= -adotoa*z - 0.5_dl*dgrho/k
-       call thermo_dark(tau,cs2b_dark,opac_dark,opac_chi_dark, dopac_dark,dopac_chi_dark)
+       call thermo_dark(tau,cs2b_dark,opac_dark,opac_chi_dark,opac_DR_dark, dopac_dark,dopac_chi_dark,dopac_DR_dark)
        clxg_dark=-4*dz/k -4/k*opac_dark*(vc_dark+z)
        qg_dark=-4._dl/3*z
        pig_dark=0
@@ -2336,7 +2336,7 @@
     real(dl) G11_t,G30_t, wnu_arr(max_nu)
 
     !FYCR-DM-DR
-    real(dl) opacity_dark,opacity_chi_dark,dopacity_dark,dopacity_chi_dark
+    real(dl) opacity_dark,opacity_chi_dark,opacity_DR_dark,dopacity_dark,dopacity_chi_dark,dopacity_DR_dark
     real(dl) cs2_dark, clxg_dark, qg_dark, pig_dark
     real(dl) clxgdot_dark,pb43_dark,slip_dark, pigdot_dark, qgdot_dark
     real(dl) vc_dark,vcdot_dark,grhog_dark_t,alpha_l,slip_dark2
@@ -2403,9 +2403,10 @@
     !FYCR-DM-DR
     !  Get dark sound speed and opacity.
     if (EV%TightCoupling_dark .or. tau < min(drag_tau_dark,1.0d0/k)) then
-       call thermo_dark(tau,cs2_dark,opacity_dark,opacity_chi_dark,dopacity_dark,dopacity_chi_dark)
+       call thermo_dark(tau,cs2_dark,opacity_dark,opacity_chi_dark,opacity_DR_dark, &
+            dopacity_dark,dopacity_chi_dark,dopacity_DR_dark)
     else
-       call thermo_dark(tau,cs2_dark,opacity_dark,opacity_chi_dark)        
+       call thermo_dark(tau,cs2_dark,opacity_dark,opacity_chi_dark,opacity_DR_dark)        
     end if
 
     !FYCR-DM-DR

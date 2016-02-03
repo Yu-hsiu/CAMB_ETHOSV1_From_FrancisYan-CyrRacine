@@ -36,7 +36,7 @@
     public
 
     !FYCR-DM-DR
-    character(LEN=*), parameter :: version = 'Apr14 + SIDM'
+    character(LEN=*), parameter :: version = 'Apr14 + Interacting DM'
 
     integer :: FeedbackLevel = 0 !if >0 print out useful information about the model
 
@@ -124,16 +124,16 @@
 
     !FYCR-DM-DR
     !Whether to adjust the helium density as a function of the DR temperature
-    logical   :: BBN_consistency
-    !Dark photon temperature and other dark parameters
+    logical  :: BBN_consistency
+    !Dark radiation physical energy density today
+    real(dl) :: omDRh2
+    !Dark radiation temperature and other dark parameters
     real(dl) :: xi_dark !DR to CMB temperature ratio
     real(dl) :: t_dark  !DR temperature
-    real(dl) :: DR_degeneracy !Degeneracy factor for DR
-    logical  :: Fermionic_DR !Whether DR is a fermion
-    real(dl) :: DR_stat_fact ! 1 or 7/8 depending on Fermionic_DR
     real(dl) :: m_DM_GeV !DM mass in GeV
     real(dl) :: m_DM !DM mass in SI units
     !Opacity and Heating rate coefficients
+    real(dl) :: z_D_norm
     integer  :: DM_DR_highest_n
     real(dl) :: a_DM_DR(DM_DR_max_n)
     real(dl) :: b_DR_DR(DM_DR_max_n)
@@ -288,12 +288,9 @@
 
   subroutine CAMBParams_Set(P, error, DoReion)
     use constants
-    !FYCR-DM-DR
-    !use DarkParams
     type(CAMBparams), intent(in) :: P
-    !FYCR-DM-DR
-    !type(dark_params) :: DP
     real(dl) GetOmegak, fractional_number, conv
+    real(dl) omega_g_h2
     integer, optional :: error !Zero if OK
     logical, optional :: DoReion
     logical WantReion
@@ -324,8 +321,9 @@
     !FYCR-DM-DR
     !Compute the DM mass in SI units
     CP%m_DM = CP%m_DM_GeV*1.0d9*eV/c**2.d0
+    
     !Adjust helium according to DR temperature and degeneracy factor
-    if (CP%BBN_consistency) CP%Yhe = GetYhe(CP%omegab*(CP%H0/100)**2,CP%xi_dark,CP%DR_stat_fact*CP%DR_degeneracy)
+    if (CP%BBN_consistency) CP%Yhe = GetYhe(CP%omegab*(CP%H0/100)**2,2.0_dl*CP%omDRh2/2.47236d-5)
 
     CP%Max_eta_k = max(CP%Max_eta_k,CP%Max_eta_k_tensor)
 
@@ -409,7 +407,9 @@
 
     !FYCR-DM-DR
     !DR energy density
-    grhog_dark = CP%DR_stat_fact*(CP%DR_degeneracy/2.0_dl)*kappa/c**2*4*sigma_boltz/c**3*CP%t_dark**4*Mpc**2
+    omega_g_h2 = 2.47236d-5*(CP%tcmb/2.7255)**4
+    grhog_dark =grhog*(CP%omDRh2/omega_g_h2)
+    !grhog_dark = CP%DR_stat_fact*(CP%DR_degeneracy/2.0_dl)*kappa/c**2*4*sigma_boltz/c**3*CP%t_dark**4*Mpc**2
 
     !correction for fractional number of neutrinos, e.g. 3.04 to give slightly higher T_nu hence rhor
     !for massive Nu_mass_degeneracies parameters account for heating from grhor
@@ -508,12 +508,14 @@
 
     !FYCR-DM-DR
     !Functions to adjust Helium abundance
-    function GetYhe(omegabh2,xi,degen)
+    !degen is the DR physical energy density today in units
+    !of one polarization of the photon density today
+    function GetYhe(omegabh2,degen)
       implicit none
       real(dl) GetYhe
       real(dl) omegabh2
-      real(dl) xi,degen,S
-      S = sqrt(1.0d0 + (4.0d0/43.0d0)*degen*xi**4)
+      real(dl) degen,S
+      S = sqrt(1.0d0 + (4.0d0/43.0d0)*degen)
       GetYhe = 0.2485d0 + 0.0016d0*((273.9d0*omegabh2-6.0d0)+100d0*(S-1.0d0))
     end function GetYhe
     
@@ -2309,6 +2311,8 @@
       real(dl) dddotmu(nthermo_dark),ddddotmu(nthermo_dark)
       real(dl) dotmu_chi(nthermo_dark), ddotmu_chi(nthermo_dark)
       real(dl) dddotmu_chi(nthermo_dark),ddddotmu_chi(nthermo_dark)
+      real(dl) dotmu_DR(nthermo_dark), ddotmu_DR(nthermo_dark)
+      real(dl) dddotmu_DR(nthermo_dark),ddddotmu_DR(nthermo_dark)
       real(dl) tauminn,dlntau,Maxtau
       real(dl) :: tight_tau_dark, tau_dec_dark,drag_tau_dark,end_drag_dark
       
@@ -2316,14 +2320,14 @@
           drag_tau_dark
     contains
       
-      subroutine thermo_dark(tau,cs2b,opacity,opacity_chi,dopacity,dopacity_chi)
+      subroutine thermo_dark(tau,cs2b,opacity,opacity_chi,opacity_DR, dopacity,dopacity_chi,dopacity_DR)
         !Compute unperturbed sound speed squared,
         !and ionization fraction by interpolating pre-computed tables.
         !If requested also get time derivative of opacity
         implicit none
         real(dl), intent(in)  :: tau
-        real(dl), intent(out) :: cs2b,opacity,opacity_chi
-        real(dl), intent(out), optional :: dopacity, dopacity_chi
+        real(dl), intent(out) :: cs2b,opacity,opacity_chi,opacity_DR
+        real(dl), intent(out), optional :: dopacity, dopacity_chi,dopacity_DR
         
         integer i
         real(dl) d
@@ -2336,12 +2340,14 @@
            cs2b=cs2(1)+(d+i-1)*dcs2(1)
            opacity=dotmu(1)+(d-1)*ddotmu(1)
            opacity_chi=dotmu_chi(1)+(d-1)*ddotmu_chi(1)
+           opacity_DR=dotmu_DR(1)+(d-1)*ddotmu_DR(1)
 !!!
            stop 'dark thermo out of bounds'
         else if (i >= nthermo_dark) then
            cs2b=cs2(nthermo_dark)+(d+i-nthermo_dark)*dcs2(nthermo_dark)
            opacity=dotmu(nthermo_dark)+(d-nthermo_dark)*ddotmu(nthermo_dark)
            opacity_chi=dotmu_chi(nthermo_dark)+(d-nthermo_dark)*ddotmu_chi(nthermo_dark)
+           opacity_DR=dotmu_DR(nthermo_dark)+(d-nthermo_dark)*ddotmu_DR(nthermo_dark)
            if (present(dopacity)) then
               dopacity = 0
               stop 'dark thermo: should not happen'
@@ -2357,6 +2363,9 @@
            opacity_chi=dotmu_chi(i)+d*(ddotmu_chi(i)+d*(3*(dotmu_chi(i+1)-dotmu_chi(i)) &
                 -2*ddotmu_chi(i)-ddotmu_chi(i+1)+d*(ddotmu_chi(i)+ddotmu_chi(i+1) &
                 +2*(dotmu_chi(i)-dotmu_chi(i+1)))))
+           opacity_DR=dotmu_DR(i)+d*(ddotmu_DR(i)+d*(3*(dotmu_DR(i+1)-dotmu_DR(i)) &
+                -2*ddotmu_DR(i)-ddotmu_DR(i+1)+d*(ddotmu_DR(i)+ddotmu_DR(i+1) &
+                +2*(dotmu_DR(i)-dotmu_DR(i+1)))))
            
            if (present(dopacity)) then
               dopacity=(ddotmu(i)+d*(dddotmu(i)+d*(3*(ddotmu(i+1)  &
@@ -2369,6 +2378,13 @@
               dopacity_chi=(ddotmu_chi(i)+d*(dddotmu_chi(i)+d*(3*(ddotmu_chi(i+1)  &
                    -ddotmu_chi(i))-2*dddotmu_chi(i)-dddotmu_chi(i+1)+d*(dddotmu_chi(i) &
                    +dddotmu_chi(i+1)+2*(ddotmu_chi(i)-ddotmu_chi(i+1))))))/(tau*dlntau)
+              
+           end if
+
+           if (present(dopacity_DR)) then
+              dopacity_DR=(ddotmu_DR(i)+d*(dddotmu_DR(i)+d*(3*(ddotmu_DR(i+1)  &
+                   -ddotmu_DR(i))-2*dddotmu_DR(i)-dddotmu_DR(i+1)+d*(dddotmu_DR(i) &
+                   +dddotmu_DR(i+1)+2*(ddotmu_DR(i)-ddotmu_DR(i+1))))))/(tau*dlntau)
               
            end if
         end if
@@ -2402,6 +2418,7 @@
         real(dl) tau,a,a2
         real(dl) DM_DR_z,DM_DR_z0
         real(dl) adot,tg0,ahalf,adothalf,thomc,thomc0,etc,a2t
+        real(dl) a_D_norm
         real(dl) dtbdla
         integer  i,j1,j2,iv,ns,i_DM_DR
         real(dl) spline_data_dark(nthermo_dark)
@@ -2414,19 +2431,20 @@
         external dtauda
         
         Maxtau=taumax
+
+        !The normalization scale factor for the opacity and heating coefficients
+        a_D_norm = 1.0_dl/(1.0_dl + CP%z_D_norm)
         
         !Initialize the important epochs
         tight_tau_dark = 0.0d0
         drag_tau_dark = 0.0d0
         tau_dec_dark = 0.0d0
         end_drag_dark = 0.0d0
-       !ncount=0
         
         tauminn=0.05d0*taumin
         dlntau=log(CP%tau0/tauminn)/(nthermo_dark-1)
-        !last_dotmu = 0
         
-        !  Initial conditions: assume radiation-dominated universe.
+        !Initial conditions: assume radiation-dominated universe.
         tau01=tauminn
         adot0=adotrad
         a0=adotrad*tauminn
@@ -2438,7 +2456,7 @@
         ! Compute heating rate
         thomc = 0.0 
         do i_DM_DR = 1,CP%DM_DR_highest_n + 1
-           thomc = thomc + CP%d_DM_DR(i_DM_DR)/adot0/a0**(i_DM_DR)
+           thomc = thomc + CP%omDRh2*CP%d_DM_DR(i_DM_DR)*(a_D_norm/a0)**(i_DM_DR)/adot0
         end do
 
         !Allow for non equal DM and DR temperatures
@@ -2453,15 +2471,18 @@
         cs2(1) = 4._dl/3._dl*(k_B*tb(1))/(CP%m_DM*C*C)
         dotmu(1) = 0.0
         dotmu_chi(1) = 0.0
+        dotmu_DR(1) = 0.0
         do i_DM_DR = 1,CP%DM_DR_highest_n + 1
            i_DM_DR_db = dble(i_DM_DR)
-           dotmu(1) = dotmu(1) + CP%omegac*CP%f_sidm*(CP%H0/100)**2*CP%a_DM_DR(i_DM_DR)*(1.0_dl + DM_DR_z0)**(i_DM_DR_db-1.0d0)
-           dotmu_chi(1) = dotmu_chi(1) + 2.47d-5*(CP%DR_degeneracy/2.0d0)*CP%DR_stat_fact*CP%xi_dark**4*CP%a_DM_DR(i_DM_DR) &
-                *((1.0d0+i_DM_DR_db)/3.0d0)*(1.0_dl + DM_DR_z0)**(i_DM_DR_db)
+           dotmu(1) = dotmu(1) + CP%omegac*CP%f_sidm*(CP%H0/100)**2*CP%a_DM_DR(i_DM_DR)* &
+                ((1.0_dl + DM_DR_z0)/CP%z_D_norm)**(i_DM_DR_db-1.0d0)
+           dotmu_chi(1) = dotmu_chi(1) + CP%omDRh2*CP%a_DM_DR(i_DM_DR)*((1.0d0+i_DM_DR_db)/3.0d0)* &
+                ((1.0_dl + DM_DR_z0)/CP%z_D_norm)**(i_DM_DR_db)
+           dotmu_DR(1) = dotmu_DR(1) + CP%b_DR_DR(i_DM_DR)*((1.0_dl + DM_DR_z0)/CP%z_D_norm)**(i_DM_DR_db-1.0d0)
         end do
 
         !FYCR: open file to write sound speed and opacity        
-        open(unit=25,file=trim(CP%outroot_dark)//'mu_cs2.dat',status='replace')
+        open(unit=25,file=trim(CP%outroot_dark)//'kappadot_cs2.dat',status='replace')
         
         do i=2,nthermo_dark
            tau=tauminn*exp((i-1)*dlntau)
@@ -2486,7 +2507,7 @@
            ! Compute heating rate
            thomc = 0.0 
            do i_DM_DR = 1,CP%DM_DR_highest_n + 1
-               thomc = thomc + CP%d_DM_DR(i_DM_DR)/adothalf/ahalf**(i_DM_DR)
+               thomc = thomc + CP%omDRh2*CP%d_DM_DR(i_DM_DR)*(a_D_norm/ahalf)**(i_DM_DR)/adothalf
            end do
             
            etc=exp(-thomc*(a-a0))
@@ -2512,14 +2533,17 @@
            ! Calculation of the opacities
            dotmu(i) = 0.0
            dotmu_chi(i) = 0.0
+           dotmu_DR(i) = 0.0
            do i_DM_DR = 1,CP%DM_DR_highest_n + 1
-              dotmu(i) = dotmu(i) + CP%omegac*CP%f_sidm*(CP%H0/100)**2*CP%a_DM_DR(i_DM_DR)*(1.0_dl + DM_DR_z)**(i_DM_DR-1)
-              dotmu_chi(i) = dotmu_chi(i) + 2.47d-5*(CP%DR_degeneracy/2.0d0)*CP%DR_stat_fact*CP%xi_dark**4*CP%a_DM_DR(i_DM_DR) &
-                   *((1.0d0+i_DM_DR_db)/3.0d0)*(1.0_dl + DM_DR_z)**(i_DM_DR)
+              dotmu(i) = dotmu(i) + CP%omegac*CP%f_sidm*(CP%H0/100)**2*CP%a_DM_DR(i_DM_DR)* &
+                   ((1.0_dl + DM_DR_z)/CP%z_D_norm)**(i_DM_DR-1)
+              dotmu_chi(i) = dotmu_chi(i) + CP%omDRh2**CP%a_DM_DR(i_DM_DR)*((1.0d0+i_DM_DR_db)/3.0d0)* &
+                   ((1.0_dl + DM_DR_z)/CP%z_D_norm)**(i_DM_DR)
+              dotmu_DR(i) = dotmu_DR(i) + CP%b_DR_DR(i_DM_DR)*((1.0_dl + DM_DR_z)/CP%z_D_norm)**(i_DM_DR-1)
            end do
 
            ! Write the results to a file
-           write(unit=25,fmt=56) tau, 1.d0/a-1.d0, cs2(i), tb(i),trad,dotmu(i),dotmu_chi(i),1.0d0/(tau*dotmu(i)),adot/a
+           write(unit=25,fmt=56) tau, 1.d0/a-1.d0, cs2(i), tb(i),trad,dotmu(i),dotmu_chi(i),dotmu_DR(i),adot/a
            56        format(E14.8,1X,E14.8,1X,E14.8,1X,E14.8,1X,E14.8,1X,E14.8,1X,E14.8,1X,E14.8,1X,E14.8)
 
            !Determine tight-coupling switch for DR
@@ -2558,6 +2582,10 @@
         call splder(dotmu_chi,ddotmu_chi,nthermo_dark,spline_data_dark)
         call splder(ddotmu_chi,dddotmu_chi,nthermo_dark,spline_data_dark)  
         call splder(dddotmu_chi,ddddotmu_chi,nthermo_dark,spline_data_dark)
+
+        call splder(dotmu_DR,ddotmu_DR,nthermo_dark,spline_data_dark)
+        call splder(ddotmu_DR,dddotmu_DR,nthermo_dark,spline_data_dark)  
+        call splder(dddotmu_DR,ddddotmu_DR,nthermo_dark,spline_data_dark)
         
       end subroutine inithermo_dark
       

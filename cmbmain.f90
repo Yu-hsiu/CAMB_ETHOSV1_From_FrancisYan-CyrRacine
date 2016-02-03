@@ -842,7 +842,7 @@
             *(1.0d0/adotrad)**((min_i_DM_DR_db-1.0d0)/(min_i_DM_DR_db-2.0d0))
        if (taumin > taumin_dark) taumin = taumin_dark
     else if (min_i_DM_DR == 2) then
-       taumin_dark = ((2.47d-5*(CP%DR_degeneracy/2.0d0)*CP%DR_stat_fact*CP%xi_dark**4*((1.0d0+ min_i_DM_DR_db)/3.0d0) &
+       taumin_dark = ((CP%omDRh2*((1.0d0+ min_i_DM_DR_db)/3.0d0) &
             *CP%a_DM_DR(min_i_DM_DR))**(1.0d0/(min_i_DM_DR_db-1.0d0)))*(1.0d0/adotrad)**(min_i_DM_DR_db/(min_i_DM_DR_db-1.0d0))
         if (taumin > taumin_dark) taumin = taumin_dark
     end if
