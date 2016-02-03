@@ -5,7 +5,7 @@ matter interacting with some sort of dark radiation. The parametrization is gene
 
 The usage is similar to standard [CAMB](http://camb.info/) (April 2014 version) but with
 extra ETHOS parameters passed to the code to parametrize the dark
-matter and dark radiation physics.
+matter and dark radiation physics.$\Omega$
 
 See params.ini file for details of the ETHOS parameters that can be
 passed to the code.
