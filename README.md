@@ -3,7 +3,7 @@
 Code to compute the cosmological perturbation in the presence of dark
 matter interacting with some sort of dark radiation.
 
-The usage is similar to standard CAMB (April 2014 version) but with
+The usage is similar to standard [CAMB](http://camb.info/) (April 2014 version) but with
 extra ETHOS parameters passed to the code to parametrize the dark
 matter and dark radiation physics.
 
@@ -11,4 +11,4 @@ See params.ini file for details of the ETHOS parameters that can be
 passed to the code.
 
 If you use this code, please cite the original CAMB [references](http://camb.info/readme.html#refs), as well
-as the first ETHOS [paper](http://arxiv.org/abs/1512.05344) .
+as the first ETHOS [paper](http://arxiv.org/abs/1512.05344).
