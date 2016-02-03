@@ -10,5 +10,5 @@ matter and dark radiation physics.
 See params.ini file for details of the ETHOS parameters that can be
 passed to the code.
 
-If you use this code, please cite the original CAMB reference, as well
-as http://arxiv.org/abs/1512.05344 .
+If you use this code, please cite the original CAMB [reference](http://camb.info/readme.html#refs), as well
+as the first ETHOS [paper](http://arxiv.org/abs/1512.05344) .
