@@ -1,7 +1,7 @@
 # ETHOS-CAMB #
 
 Code to compute the cosmological perturbation in the presence of dark
-matter interacting with some sort of dark radiation.
+matter interacting with some sort of dark radiation. The parametrization is general enough to encompass a large array of dark matter/dark radiation models. It also allows for a mix of standard cold dark matter and interacting dark matter. 
 
 The usage is similar to standard [CAMB](http://camb.info/) (April 2014 version) but with
 extra ETHOS parameters passed to the code to parametrize the dark
