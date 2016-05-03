@@ -2957,7 +2957,7 @@ end module ThermoData_dark
         ThermoDerivedParams( derived_rdrag ) = rs
         ThermoDerivedParams( derived_kD ) =  sqrt(1.d0/(rombint(ddamping_da, 1d-8, 1/(z_star+1), 1d-6)/6))
         ThermoDerivedParams( derived_thetaD ) =  100*pi/ThermoDerivedParams( derived_kD )/DA
-        ThermoDerivedParams( derived_zEQ ) = (grhob+grhoc)/(grhog+grhog_dark+&
+        ThermoDerivedParams( derived_zEQ ) = (grhob+grhoc+grhoc_cdm)/(grhog+grhog_dark+&
              grhornomass+sum(grhormass(1:CP%Nu_mass_eigenstates))) -1
         ThermoDerivedParams( derived_thetaEQ ) = 100*timeOfz( ThermoDerivedParams( derived_zEQ ))/DA
 
