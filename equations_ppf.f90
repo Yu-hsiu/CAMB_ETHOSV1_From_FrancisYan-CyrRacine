@@ -2622,7 +2622,7 @@
        
     else
        ! Standard equation for DM velocity when non-stiff
-       vcdot_dark=-adotoa*vc_dark+cs2_dark*k*clxc- opacity_chi_dark*(4._dl/3*vc_dark-qg_dark)
+       vcdot_dark=-adotoa*vc_dark+cs2_dark*k*clxc- opacity_chi_dark*(vc_dark-qg_dark)
     end if
     
     ayprime(4)=vcdot_dark

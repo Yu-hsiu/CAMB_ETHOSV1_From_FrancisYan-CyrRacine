@@ -2535,6 +2535,7 @@
            dotmu_chi(i) = 0.0
            dotmu_DR(i) = 0.0
            do i_DM_DR = 1,CP%DM_DR_highest_n + 1
+              i_DM_DR_db = dble(i_DM_DR)
               dotmu(i) = dotmu(i) + CP%omegac*CP%f_sidm*(CP%H0/100)**2*CP%a_DM_DR(i_DM_DR)* &
                    ((1.0_dl + DM_DR_z)/CP%z_D_norm)**(i_DM_DR-1)
               dotmu_chi(i) = dotmu_chi(i) + CP%omDRh2*CP%a_DM_DR(i_DM_DR)*((1.0d0+i_DM_DR_db)/3.0d0)* &
